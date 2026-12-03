@@ -1,0 +1,72 @@
+# Secrets and credentials (never commit these)
+.env
+.env.*
+*.env
+!.env.example
+!.env.sample
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+credentials.json
+service-account*.json
+client_secret*.json
+token.json
+.npmrc
+.pypirc
+kubeconfig
+*.tfstate
+*.tfstate.*
+.aws/
+secrets/
+.claude/settings.local.json
+
+# Student data: uploaded answer scripts stay out of git
+uploads/
+
+# Node / Next.js (frontend)
+node_modules/
+.next/
+out/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+coverage/
+
+# Python / FastAPI (backend)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+build/
+dist/
+
+# Model weights and other large files (keep them in cloud storage, not git)
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
