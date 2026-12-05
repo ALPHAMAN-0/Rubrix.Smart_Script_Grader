@@ -1,8 +1,21 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import DashboardPage, { metadata } from "@/app/teacher/(workspace)/page";
+import { writeStore } from "@/lib/store";
+import { STORE_KEYS } from "@/lib/store-keys";
 import { DashboardScreen } from "./DashboardScreen";
+
+beforeEach(() => localStorage.clear());
+
+const ALL_SIX = [1, 2, 3, 4, 5, 6];
+const pipelineCount = (label: string) => {
+  const pipeline = screen.getByRole("list", { name: "Where the 42 scripts are" });
+  const stage = within(pipeline)
+    .getAllByRole("listitem")
+    .find((item) => within(item).queryByText(label))!;
+  return stage.querySelector("span.font-bold")?.textContent;
+};
 
 /** Data rows of the exams table (the header row is left out). */
 function examRows() {
@@ -144,20 +157,81 @@ describe("DashboardScreen: needs your eyes", () => {
     expect(within(card).getByText("3 scripts")).toBeInTheDocument();
     const items = within(card).getAllByRole("listitem");
     expect(items).toHaveLength(3);
-    expect(items[0]).toHaveTextContent("Tahmid Hasan · Roll 09");
+    expect(items[0]).toHaveTextContent("Arnob Das · Roll 09");
     expect(items[0]).toHaveTextContent("Page 3 is too blurry to read. Ask for a clearer photo.");
-    expect(items[1]).toHaveTextContent("Sadia Islam · Roll 23");
-    expect(items[1]).toHaveTextContent("Rubrix is only 62% sure of the handwriting in Q5.");
+    // Only Nusrat's script is in the demo, so the Q5 check is about her unsure word.
+    expect(items[1]).toHaveTextContent("Nusrat Jahan · Roll 17");
+    expect(items[1]).toHaveTextContent("Rubrix is only 64% sure of a word in Q5.");
     expect(items[2]).toHaveTextContent("Unnamed script");
     expect(items[2]).toHaveTextContent("No readable roll number on page 1.");
   });
 
-  it("links each action to the screen that resolves it", () => {
+  it("links each action to the exact place that resolves it", () => {
     render(<DashboardScreen />);
     const card = screen.getByRole("region", { name: "Needs your eyes" });
-    expect(within(card).getByRole("link", { name: "Request photo" })).toHaveAttribute("href", "/teacher/upload/");
-    expect(within(card).getByRole("link", { name: "Check Q5" })).toHaveAttribute("href", "/teacher/review/");
-    expect(within(card).getByRole("link", { name: "Match student" })).toHaveAttribute("href", "/teacher/upload/");
+    expect(within(card).getByRole("link", { name: "Request photo" })).toHaveAttribute("href", "/teacher/upload/?roll=9");
+    expect(within(card).getByRole("link", { name: "Check Q5" })).toHaveAttribute("href", "/teacher/review/?q=5");
+    expect(within(card).getByRole("link", { name: "Match student" })).toHaveAttribute("href", "/teacher/upload/?unmatched=1");
+  });
+
+  it("follows what the teacher did on the upload screen", () => {
+    localStorage.setItem(
+      STORE_KEYS.uploads,
+      JSON.stringify({ requested: { 9: new Date(2026, 11, 4, 14, 41).toISOString() }, matched: { unmatched: 19 }, added: [], marked: [] }),
+    );
+    render(<DashboardScreen />);
+    const card = screen.getByRole("region", { name: "Needs your eyes" });
+    expect(within(card).getByText("2 scripts")).toBeInTheDocument();
+    const items = within(card).getAllByRole("listitem");
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent("You asked for a clearer photo at 2:41 pm.");
+    expect(within(items[0]).getByRole("link", { name: "See the request" })).toHaveAttribute("href", "/teacher/upload/?roll=9");
+    expect(within(card).queryByText("Unnamed script")).not.toBeInTheDocument();
+  });
+});
+
+describe("DashboardScreen: follows review and release", () => {
+  it("counts Nusrat's script as approved once all six questions are", () => {
+    localStorage.setItem(STORE_KEYS.review, JSON.stringify({ marks: {}, approved: ALL_SIX, flagged: false }));
+    render(<DashboardScreen />);
+    expect(screen.getByRole("heading", { level: 2, name: "13 scripts are ready for your review" })).toBeInTheDocument();
+    expect(pipelineCount("Approved by you")).toBe("27");
+    expect(pipelineCount("Released")).toBe("0");
+    expect(screen.getByText("27 approved scripts")).toBeInTheDocument();
+    expect(screen.getByText("In review · 15 left")).toBeInTheDocument();
+  });
+
+  it("does not count a script with questions still to approve", () => {
+    localStorage.setItem(STORE_KEYS.review, JSON.stringify({ marks: {}, approved: [1, 2, 3, 4, 5], flagged: false }));
+    render(<DashboardScreen />);
+    expect(pipelineCount("Approved by you")).toBe("26");
+    expect(screen.getByRole("heading", { level: 2, name: "14 scripts are ready for your review" })).toBeInTheDocument();
+  });
+
+  it("shows the approved scripts as released once the results go out", () => {
+    localStorage.setItem(STORE_KEYS.review, JSON.stringify({ marks: {}, approved: ALL_SIX, flagged: false }));
+    localStorage.setItem(STORE_KEYS.release, JSON.stringify({ released: true, releasedAt: "2026-12-04T09:00:00.000Z" }));
+    render(<DashboardScreen />);
+    expect(pipelineCount("Released")).toBe("27");
+  });
+
+  it("updates while the dashboard is open", () => {
+    render(<DashboardScreen />);
+    expect(pipelineCount("Approved by you")).toBe("26");
+    act(() => writeStore(STORE_KEYS.review, { marks: {}, approved: ALL_SIX, flagged: false }));
+    expect(pipelineCount("Approved by you")).toBe("27");
+    act(() => writeStore(STORE_KEYS.release, { released: true, releasedAt: null }));
+    expect(pipelineCount("Released")).toBe("27");
+    act(() => writeStore(STORE_KEYS.release, { released: false, releasedAt: null }));
+    expect(pipelineCount("Released")).toBe("0");
+  });
+
+  it("ignores saved values it does not understand", () => {
+    localStorage.setItem(STORE_KEYS.review, JSON.stringify({ approved: "all" }));
+    localStorage.setItem(STORE_KEYS.release, JSON.stringify("yes"));
+    render(<DashboardScreen />);
+    expect(pipelineCount("Approved by you")).toBe("26");
+    expect(pipelineCount("Released")).toBe("0");
   });
 });
 

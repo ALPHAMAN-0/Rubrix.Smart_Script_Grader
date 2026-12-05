@@ -7,5 +7,6 @@ describe("the / route", () => {
     render(<Page />);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Handwritten scripts, marked with reasons.");
     expect(metadata.title).toEqual({ absolute: "Rubrix: handwritten scripts, marked with reasons" });
+    expect(metadata.alternates?.languages).toEqual({ en: "/", bn: "/bn/" });
   });
 });

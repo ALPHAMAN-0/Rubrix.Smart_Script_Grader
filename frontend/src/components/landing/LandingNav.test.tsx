@@ -3,8 +3,6 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { LandingNav } from "./LandingNav";
 
-const COMING_SOON = "বাংলা সংস্করণ শিগগিরই আসছে।";
-
 describe("LandingNav", () => {
   it("shows the logo, the section anchors and the demo button", () => {
     render(<LandingNav />);
@@ -31,7 +29,7 @@ describe("LandingNav", () => {
     expect(within(menu).getByRole("link", { name: "For students" })).toHaveAttribute("href", "#students");
     expect(within(menu).getByRole("link", { name: "Bangla" })).toHaveAttribute("href", "#bangla");
     expect(within(menu).getByRole("link", { name: "Impact" })).toHaveAttribute("href", "#impact");
-    expect(within(panel!).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/teacher/");
+    expect(within(panel!).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/signin/");
 
     await user.click(toggle);
     expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -59,32 +57,48 @@ describe("LandingNav", () => {
     expect(toggle).toHaveFocus();
   });
 
-  it("says honestly that the Bangla page is still to come", async () => {
+  it("takes visitors to the Bangla page from the bar and from the phone menu", async () => {
     const user = userEvent.setup();
     render(<LandingNav />);
-    const bangla = screen.getByRole("button", { name: "বাংলা" });
-    expect(bangla).toHaveAttribute("aria-pressed", "false");
+    const bangla = screen.getByRole("link", { name: "বাংলা" });
+    expect(bangla).toHaveAttribute("href", "/bn/");
     expect(bangla).toHaveAttribute("lang", "bn");
-    expect(screen.queryByText(COMING_SOON)).toBeNull();
+    expect(bangla).toHaveAttribute("hreflang", "bn");
+    expect(screen.queryByText(/শিগগিরই/)).toBeNull();
 
-    await user.click(bangla);
-    expect(bangla).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText(COMING_SOON)).toHaveAttribute("lang", "bn");
-
-    await user.click(bangla);
-    expect(bangla).toHaveAttribute("aria-pressed", "false");
-    expect(screen.queryByText(COMING_SOON)).toBeNull();
-  });
-
-  it("offers the same Bangla toggle inside the phone menu", async () => {
-    const user = userEvent.setup();
-    render(<LandingNav />);
     const toggle = screen.getByRole("button", { name: "Menu" });
     await user.click(toggle);
     const menuPanel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
-    const bangla = within(menuPanel).getByRole("button", { name: "বাংলা" });
-    await user.click(bangla);
-    expect(bangla).toHaveAttribute("aria-pressed", "true");
-    expect(within(menuPanel).getByText(COMING_SOON)).toBeInTheDocument();
+    expect(within(menuPanel).getByRole("link", { name: "বাংলা" })).toHaveAttribute("href", "/bn/");
+    expect(screen.queryByRole("button", { name: "বাংলা" })).toBeNull();
+  });
+
+  it("speaks Bangla on the Bangla page and leads back to English", async () => {
+    const user = userEvent.setup();
+    render(<LandingNav lang="bn" />);
+    const nav = screen.getByRole("navigation", { name: "প্রধান" });
+    const anchors = [
+      ["কীভাবে কাজ করে", "#how"],
+      ["শিক্ষকদের জন্য", "#teachers"],
+      ["শিক্ষার্থীদের জন্য", "#students"],
+      ["বাংলা", "#bangla"],
+      ["প্রভাব", "#impact"],
+    ] as const;
+    for (const [name, href] of anchors) expect(within(nav).getByRole("link", { name })).toHaveAttribute("href", href);
+
+    const english = screen.getByRole("link", { name: "English" });
+    expect(english).toHaveAttribute("href", "/");
+    expect(english).toHaveAttribute("lang", "en");
+    expect(english).toHaveAttribute("hreflang", "en");
+    expect(screen.getByRole("link", { name: "সাইন ইন" })).toHaveAttribute("href", "/signin/");
+    expect(screen.getByRole("link", { name: "ডেমো দেখুন" })).toHaveAttribute("href", "/teacher/");
+
+    const toggle = screen.getByRole("button", { name: "মেনু" });
+    await user.click(toggle);
+    const menuPanel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    const menu = within(menuPanel).getByRole("navigation", { name: "পাতার অংশ" });
+    expect(within(menu).getByRole("link", { name: "প্রভাব" })).toHaveAttribute("href", "#impact");
+    expect(within(menuPanel).getByRole("link", { name: "সাইন ইন" })).toHaveAttribute("href", "/signin/");
+    expect(within(menuPanel).getByRole("link", { name: "English" })).toHaveAttribute("href", "/");
   });
 });

@@ -1,12 +1,16 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { nusratAnswers, q3Rubric } from "@/data/demo";
+import { beforeEach, describe, expect, it } from "vitest";
+import { nusratAnswers } from "@/data/demo";
 import { gradeFor } from "@/data/student";
 import { formatBanglaMark, toBanglaDigits } from "@/lib/marks";
+import { STORE_KEYS } from "@/lib/store-keys";
 import { ResultScreen } from "./ResultScreen";
 
 const questionList = () => screen.getByRole("list", { name: "প্রশ্নভিত্তিক নম্বর" });
+const storedSettings = () => JSON.parse(localStorage.getItem(STORE_KEYS.settings) ?? "{}");
+
+beforeEach(() => localStorage.clear());
 
 describe("ResultScreen (07 Student Result)", () => {
   it("is a page of its own: a main landmark and one h1", () => {
@@ -67,78 +71,64 @@ describe("ResultScreen (07 Student Result)", () => {
     expect(within(rows[4]).getByText("২½")).toBeInTheDocument();
   });
 
-  it("links only question 3 to its feedback page", () => {
+  it("links every question to its own feedback page", () => {
     render(<ResultScreen />);
     const links = within(questionList()).getAllByRole("link");
-    expect(links).toHaveLength(1);
-    expect(links[0]).toHaveAccessibleName(/নিউটনের গতির দ্বিতীয় সূত্র/);
-    expect(links[0]).toHaveAttribute("href", "/student/questions/3/");
+    expect(links).toHaveLength(6);
+    nusratAnswers.forEach((answer, i) => {
+      expect(links[i]).toHaveAttribute("href", `/student/questions/${answer.number}/`);
+      expect(links[i]).toHaveAccessibleName(new RegExp(answer.titleBn));
+    });
+    // The e2e contract: question 3's row is found by its topic.
+    expect(links[2]).toHaveAccessibleName(/নিউটনের গতির দ্বিতীয় সূত্র/);
   });
 
-  it("shows what the practice set covers, since the practice page is not built yet", async () => {
+  it("starts the practice set the teacher sent", () => {
     render(<ResultScreen />);
     expect(screen.getByText("শিরিন ম্যাডাম পাঠিয়েছেন")).toBeInTheDocument();
     expect(screen.getByText("নিউটনের গতিসূত্র: ৫টি অনুশীলনী প্রশ্ন")).toBeInTheDocument();
     expect(
       screen.getByText("যে রুব্রিক পয়েন্টে নম্বর কাটা গেছে, সেগুলো থেকে বানানো। সময় লাগবে প্রায় ১৫ মিনিট।"),
     ).toBeInTheDocument();
-    const start = screen.getByRole("button", { name: "অনুশীলন শুরু করো" });
-    expect(start).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByText(q3Rubric[0].titleBn)).toBeNull();
-
-    await userEvent.click(start);
-    expect(start).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText(/এই ডেমোতে/)).toBeInTheDocument();
-    for (const point of q3Rubric) expect(screen.getByText(point.titleBn)).toBeInTheDocument();
-
-    await userEvent.click(start);
-    expect(screen.queryByText(q3Rubric[0].titleBn)).toBeNull();
+    expect(screen.getByRole("link", { name: "অনুশীলন শুরু করো" })).toHaveAttribute("href", "/student/practice/");
+    expect(screen.queryByText(/এই ডেমোতে/)).toBeNull();
   });
 
   describe("tab bar", () => {
-    afterEach(() => vi.useRealTimers());
-
-    it("marks the result tab as the current page", () => {
+    it("links the three tabs and marks the result tab as the current page", () => {
       render(<ResultScreen />);
       const nav = screen.getByRole("navigation", { name: "শিক্ষার্থীর মেনু" });
-      const current = within(nav).getByRole("link", { name: "ফলাফল" });
-      expect(current).toHaveAttribute("aria-current", "page");
-      expect(current).toHaveAttribute("href", "/student/");
-    });
-
-    // fireEvent, not userEvent: Testing Library's async wrapper waits on a
-    // setTimeout that Vitest's fake timers would hold forever.
-    it("says practice and profile are coming soon, then the note goes away", () => {
-      vi.useFakeTimers();
-      render(<ResultScreen />);
-      const status = screen.getByRole("status");
-      expect(status).toBeEmptyDOMElement();
-
-      fireEvent.click(screen.getByRole("button", { name: "অনুশীলন" }));
-      expect(status).toHaveTextContent("অনুশীলন শীঘ্রই আসছে");
-
-      fireEvent.click(screen.getByRole("button", { name: "আমি" }));
-      expect(status).toHaveTextContent("আমি শীঘ্রই আসছে");
-
-      act(() => vi.advanceTimersByTime(4000));
-      expect(status).toBeEmptyDOMElement();
+      const result = within(nav).getByRole("link", { name: "ফলাফল" });
+      const practice = within(nav).getByRole("link", { name: "অনুশীলন" });
+      const me = within(nav).getByRole("link", { name: "আমি" });
+      expect(result).toHaveAttribute("href", "/student/");
+      expect(result).toHaveAttribute("aria-current", "page");
+      expect(practice).toHaveAttribute("href", "/student/practice/");
+      expect(practice).not.toHaveAttribute("aria-current");
+      expect(me).toHaveAttribute("href", "/student/me/");
+      expect(me).not.toHaveAttribute("aria-current");
+      // No "coming soon" notes any more.
+      expect(within(nav).queryByRole("button")).toBeNull();
+      expect(screen.queryByText(/শীঘ্রই আসছে/)).toBeNull();
     });
 
     it("is a plain strip when embedded", () => {
       render(<ResultScreen embedded />);
       expect(screen.queryByRole("navigation")).toBeNull();
       expect(screen.getByRole("link", { name: "ফলাফল" })).toHaveAttribute("aria-current", "page");
+      expect(screen.getByRole("link", { name: "আমি" })).toHaveAttribute("href", "/student/me/");
     });
   });
 
-  it("switches the screen's words to English and back", async () => {
-    const { container } = render(<ResultScreen />);
+  it("switches the screen's words to English and back, and remembers the choice", async () => {
+    const { container, unmount } = render(<ResultScreen />);
     const toggle = screen.getByRole("button", { name: "English" });
     expect(toggle).toHaveAttribute("aria-pressed", "false");
     expect(container.firstElementChild).toHaveAttribute("lang", "bn");
 
     await userEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(storedSettings()).toMatchObject({ language: "en" });
     expect(container.firstElementChild).toHaveAttribute("lang", "en");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Annual exam result");
     expect(screen.getByText("Total marks")).toBeInTheDocument();
@@ -146,16 +136,28 @@ describe("ResultScreen (07 Student Result)", () => {
     expect(screen.getByText("You got 73% of the marks")).toBeInTheDocument();
     expect(screen.getByText("3 more than Class test 2")).toBeInTheDocument();
     const list = screen.getByRole("list", { name: "Marks by question" });
-    expect(within(list).getByRole("link")).toHaveAccessibleName(/Newton's second law/);
+    expect(within(list).getAllByRole("link")[2]).toHaveAccessibleName(/Newton's second law/);
     expect(within(list).getByText("3½")).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Start practice" }));
-    const covered = screen.getByRole("list", { name: /rubric points of question 3/ });
-    expect(within(covered).getByText(q3Rubric[1].title)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Start practice" })).toHaveAttribute("href", "/student/practice/");
     expect(screen.getByRole("link", { name: "Result" })).toHaveAttribute("aria-current", "page");
 
-    await userEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    // A new visit opens in English.
+    unmount();
+    render(<ResultScreen />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Annual exam result");
+
+    await userEvent.click(screen.getByRole("button", { name: "English" }));
+    expect(storedSettings()).toMatchObject({ language: "bn" });
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("বার্ষিক পরীক্ষার ফল");
+  });
+
+  it("keeps the landing page's phone to itself: its toggle remembers nothing", async () => {
+    localStorage.setItem(STORE_KEYS.settings, JSON.stringify({ language: "en" }));
+    render(<ResultScreen embedded />);
+    expect(screen.getByText("বার্ষিক পরীক্ষার ফল")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "English" }));
+    expect(screen.getByText("Annual exam result")).toBeInTheDocument();
+    expect(storedSettings()).toEqual({ language: "en" });
   });
 });
 

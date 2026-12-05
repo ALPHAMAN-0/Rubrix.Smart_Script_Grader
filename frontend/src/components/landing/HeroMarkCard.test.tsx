@@ -27,4 +27,29 @@ describe("HeroMarkCard", () => {
     expect(accept).toHaveAttribute("aria-pressed", "false");
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
+
+  it("leads to the script once the marks are accepted", async () => {
+    const user = userEvent.setup();
+    render(<HeroMarkCard />);
+    expect(screen.queryByRole("link", { name: "Open this script" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Accept 3.5 marks" }));
+    expect(screen.getByRole("link", { name: "Open this script" })).toHaveAttribute("href", "/teacher/review/");
+
+    await user.click(screen.getByRole("button", { name: "Accept 3.5 marks" }));
+    expect(screen.queryByRole("link", { name: "Open this script" })).toBeNull();
+  });
+
+  it("speaks Bangla on the Bangla page, with Bangla numerals", async () => {
+    const user = userEvent.setup();
+    render(<HeroMarkCard lang="bn" />);
+    expect(screen.getByText("প্রশ্ন ৩ · নিউটনের গতিসূত্র")).toBeInTheDocument();
+    expect(screen.getByText("প্রস্তাবিত মোট").parentElement).toHaveTextContent("প্রস্তাবিত মোট ৩.৫/ ৫");
+    const rows = screen.getAllByRole("listitem").map((li) => li.textContent);
+    expect(rows).toEqual(["সূত্রের বিবৃতি, বলের দিকসহ২ / ২", "F = ma এবং বলের একক½ / ১", "ত্বরণের সাথে যুক্ত উদাহরণ১ / ২"]);
+
+    await user.click(screen.getByRole("button", { name: "৩.৫ নম্বর গ্রহণ করুন" }));
+    expect(screen.getByRole("status")).toHaveTextContent("ডেমোতে গ্রহণ করা হলো। কিছুই পাঠানো হয়নি।");
+    expect(screen.getByRole("link", { name: "খাতাটি খুলুন" })).toHaveAttribute("href", "/teacher/review/");
+  });
 });

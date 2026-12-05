@@ -4,6 +4,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import UploadPage, { metadata } from "@/app/teacher/(workspace)/upload/page";
 import { UploadScreen } from "./UploadScreen";
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/teacher/upload/",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(""),
+}));
+
+beforeEach(() => localStorage.clear());
+
 function batchTable() {
   return screen.getByRole("table", { name: "This batch" });
 }
@@ -37,7 +45,7 @@ describe("UploadScreen: header", () => {
   it("counts the students uploaded so far and the scripts ready to mark", () => {
     render(<UploadScreen />);
     expect(screen.getByText("18 of 40 students uploaded")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Mark the 15 ready scripts" })).toHaveAttribute("href", "/teacher/review/");
+    expect(screen.getByRole("button", { name: "Mark the 15 ready scripts" })).toBeEnabled();
   });
 });
 
@@ -81,7 +89,9 @@ describe("UploadScreen: dropzone", () => {
     expect(items[0]).toHaveTextContent("2.4 MB");
     expect(items[1]).toHaveTextContent("page-2.jpg");
     expect(items[1]).toHaveTextContent("820 KB");
-    expect(screen.getByText(/Upload starts in the full version/)).toBeInTheDocument();
+    expect(screen.queryByText(/full version/)).not.toBeInTheDocument();
+    expect(screen.getByText(/These files stay on this device/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add to batch" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Remove roll-19.pdf" }));
     expect(within(screen.getByRole("list", { name: "Chosen files" })).getAllByRole("listitem")).toHaveLength(1);

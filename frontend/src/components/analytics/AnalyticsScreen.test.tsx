@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { lostMarkReasons, sectionBTrend, supportStudents, topics } from "@/data/demo";
-import { practiceSetNote } from "@/data/analytics";
 import { AnalyticsScreen } from "./AnalyticsScreen";
 
 afterEach(() => vi.restoreAllMocks());
@@ -122,7 +121,7 @@ describe("AnalyticsScreen: topics", () => {
     }
     expect(screen.getByRole("link", { name: "Make a 5-question practice set on this topic" })).toHaveAttribute(
       "href",
-      "/teacher/exams/new/",
+      "/teacher/analytics/practice/?set=class",
     );
   });
 });
@@ -222,15 +221,14 @@ describe("AnalyticsScreen: students who need support", () => {
     expect(nayeem).toHaveTextContent("No change");
 
     const link = within(tahmid).getByRole("link", { name: "Open script for Tahmid Hasan" });
-    expect(link).toHaveAttribute("href", "/teacher/review/");
+    expect(link).toHaveAttribute("href", "/teacher/students/?roll=9");
+    expect(within(nayeem).getByRole("link", { name: "Open script for Nayeem Hossain" })).toHaveAttribute("href", "/teacher/students/?roll=38");
   });
 
-  it("answers Check practice sets with a note", async () => {
+  it("leads Check practice sets to the practice sets page", () => {
     render(<AnalyticsScreen />);
-    const button = screen.getByRole("button", { name: "Check 5 practice sets" });
-    expect(button).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(button);
-    expect(button).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText(practiceSetNote)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Check 5 practice sets" })).toHaveAttribute("href", "/teacher/analytics/practice/");
+    expect(screen.queryByRole("button", { name: "Check 5 practice sets" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nothing is sent in this demo/)).not.toBeInTheDocument();
   });
 });

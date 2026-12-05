@@ -1,11 +1,23 @@
 // One entry per screen in doc/SmartScriptGrader.pen.
 export const ROUTES = [
   { frame: "01 Landing Page", path: "/", heading: "Handwritten scripts, marked with reasons." },
+  { frame: "09 Landing Page (Bangla)", path: "/bn/", heading: "হাতে লেখা খাতা, নম্বর কারণসহ।" },
+  { frame: "10 Sign In", path: "/signin/", heading: "Sign in to Rubrix" },
   { frame: "02 Teacher Dashboard", path: "/teacher/", heading: /^Good (morning|afternoon|evening), Shirin$/ },
+  { frame: "11 Exams & Rubrics", path: "/teacher/exams/", heading: "Exams & rubrics" },
+  { frame: "12 Students", path: "/teacher/students/", heading: "Students" },
   { frame: "03 Create Exam & Rubric", path: "/teacher/exams/new/", heading: "Annual exam · Physics, Class 9" },
+  { frame: "03b Exam Details", path: "/teacher/exams/new/details/", heading: "Annual exam · Physics, Class 9" },
+  { frame: "03c Review & Release", path: "/teacher/exams/release/", heading: "Review & release" },
   { frame: "04 Upload Scripts", path: "/teacher/upload/", heading: "Upload answer scripts" },
   { frame: "05 Script Review", path: "/teacher/review/", heading: "Nusrat Jahan" },
   { frame: "06 Class Analytics", path: "/teacher/analytics/", heading: "Physics, Class 9 Section B" },
+  { frame: "06b Practice Sets", path: "/teacher/analytics/practice/", heading: "Practice sets" },
   { frame: "07 Student Result (Mobile)", path: "/student/", heading: "বার্ষিক পরীক্ষার ফল" },
   { frame: "08 Student Feedback (Mobile)", path: "/student/questions/3/", heading: "প্রশ্ন ৩" },
+  { frame: "08b Student Feedback Q5 (Mobile)", path: "/student/questions/5/", heading: "প্রশ্ন ৫" },
+  { frame: "08 Student Feedback, question 1", path: "/student/questions/1/", heading: "প্রশ্ন ১" },
+  { frame: "08 Student Feedback, question 6", path: "/student/questions/6/", heading: "প্রশ্ন ৬" },
+  { frame: "15 Student Practice (Mobile)", path: "/student/practice/", heading: "অনুশীলন" },
+  { frame: "16 Student Profile (Mobile)", path: "/student/me/", heading: "আমি" },
 ] as const;

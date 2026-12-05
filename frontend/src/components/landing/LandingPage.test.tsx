@@ -39,12 +39,19 @@ describe("LandingPage", () => {
     }
   });
 
-  it("sends Sign in and Try the demo to the teacher workspace", () => {
+  it("sends Sign in to the demo sign-in, Try the demo to the teacher workspace and বাংলা to the Bangla page", () => {
     render(<LandingPage />);
     // RubricReviewCard has its own <header>, so find the page header through the main nav.
     const header = screen.getByRole("navigation", { name: "Main" }).closest("header")!;
-    expect(within(header).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/teacher/");
+    expect(within(header).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/signin/");
     expect(within(header).getByRole("link", { name: "Try the demo" })).toHaveAttribute("href", "/teacher/");
+    expect(within(header).getByRole("link", { name: "বাংলা" })).toHaveAttribute("href", "/bn/");
+  });
+
+  it("stays an English page: no lang override on its landmarks", () => {
+    render(<LandingPage />);
+    expect(screen.getByRole("main")).not.toHaveAttribute("lang");
+    expect(screen.getByRole("contentinfo")).not.toHaveAttribute("lang");
   });
 
   it("leads the hero into the demo exam and down to how it works", () => {
