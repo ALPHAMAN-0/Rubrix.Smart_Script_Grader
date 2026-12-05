@@ -1,8 +1,8 @@
-// Placeholder: the screen is built from doc/SmartScriptGrader.pen.
+import type { Metadata } from "next";
+import { AnalyticsScreen } from "@/components/analytics/AnalyticsScreen";
+
+export const metadata: Metadata = { title: "Class analytics" };
+
 export default function Page() {
-  return (
-    <div>
-      <h1>Physics, Class 9 Section B</h1>
-    </div>
-  );
+  return <AnalyticsScreen />;
 }

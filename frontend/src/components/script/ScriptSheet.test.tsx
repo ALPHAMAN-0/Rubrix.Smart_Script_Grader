@@ -35,4 +35,23 @@ describe("ScriptSheet", () => {
     render(<ScriptSheet lines="page" />);
     expect(screen.getByText("p = mv ; একক kg m/s")).toBeInTheDocument();
   });
+
+  it("flags the word Rubrix is unsure of, for the teacher", () => {
+    render(<ScriptSheet />);
+    expect(screen.getByTitle("Rubrix is not sure of this word")).toBeInTheDocument();
+  });
+
+  it("leaves the unsure-word flag out for students", () => {
+    render(<ScriptSheet showDoubt={false} />);
+    expect(screen.queryByTitle("Rubrix is not sure of this word")).not.toBeInTheDocument();
+    expect(screen.getByText("unit?")).toBeInTheDocument();
+  });
+
+  it("writes the red marks in Bangla numerals on a Bangla page", () => {
+    render(<ScriptSheet digits="bangla" label="তোমার উত্তর, পৃষ্ঠা ২" />);
+    expect(screen.getByRole("figure", { name: "তোমার উত্তর, পৃষ্ঠা ২" })).toBeInTheDocument();
+    expect(screen.getByText("৩½")).toBeInTheDocument();
+    expect(screen.getByText("+২")).toBeInTheDocument();
+    expect(screen.getByText("১")).toBeInTheDocument();
+  });
 });

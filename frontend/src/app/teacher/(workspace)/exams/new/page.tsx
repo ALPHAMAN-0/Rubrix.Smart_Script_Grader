@@ -1,8 +1,8 @@
-// Placeholder: the screen is built from doc/SmartScriptGrader.pen.
+import type { Metadata } from "next";
+import { CreateExamScreen } from "@/components/exam/CreateExamScreen";
+
+export const metadata: Metadata = { title: "New exam: questions & rubric" };
+
 export default function Page() {
-  return (
-    <div>
-      <h1>Annual exam · Physics, Class 9</h1>
-    </div>
-  );
+  return <CreateExamScreen />;
 }

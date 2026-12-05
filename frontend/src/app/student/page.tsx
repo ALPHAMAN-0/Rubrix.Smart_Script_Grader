@@ -1,8 +1,9 @@
-// Placeholder: the screen is built from doc/SmartScriptGrader.pen.
+import type { Metadata } from "next";
+import { ResultScreen } from "@/components/student/ResultScreen";
+
+export const metadata: Metadata = { title: "বার্ষিক পরীক্ষার ফল" };
+
+/** 07 Student Result (Mobile). */
 export default function Page() {
-  return (
-    <main id="main">
-      <h1>বার্ষিক পরীক্ষার ফল</h1>
-    </main>
-  );
+  return <ResultScreen />;
 }

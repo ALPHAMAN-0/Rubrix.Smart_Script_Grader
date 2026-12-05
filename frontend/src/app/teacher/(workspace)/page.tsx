@@ -1,8 +1,8 @@
-// Placeholder: the screen is built from doc/SmartScriptGrader.pen.
-export default function Page() {
-  return (
-    <div>
-      <h1>Good afternoon, Shirin</h1>
-    </div>
-  );
+import type { Metadata } from "next";
+import { DashboardScreen } from "@/components/dashboard/DashboardScreen";
+
+export const metadata: Metadata = { title: "Home" };
+
+export default function TeacherDashboardPage() {
+  return <DashboardScreen />;
 }

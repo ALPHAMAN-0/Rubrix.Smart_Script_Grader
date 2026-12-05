@@ -1,7 +1,7 @@
 import { Check } from "lucide-react";
 import type { CSSProperties } from "react";
 import { nusrat, q3Rubric, type RubricPoint } from "@/data/demo";
-import { formatHandMark, sumBy } from "@/lib/marks";
+import { formatHandMark, sumBy, toBanglaDigits } from "@/lib/marks";
 import { cn } from "@/lib/cn";
 
 /*
@@ -51,6 +51,12 @@ interface ScriptSheetProps {
   cropTo?: number;
   /** Draw the red strokes in when the sheet first appears. */
   animate?: boolean;
+  /** The amber flag on a word Rubrix could not read for sure: for the teacher only. */
+  showDoubt?: boolean;
+  /** Numerals for the red marks: Bangla on the student's Bangla screens. */
+  digits?: "latin" | "bangla";
+  /** Accessible name of the figure; defaults to an English description. */
+  label?: string;
   className?: string;
   style?: CSSProperties;
 }
@@ -61,6 +67,9 @@ export function ScriptSheet({
   points = q3Rubric,
   cropTo,
   animate = false,
+  showDoubt = true,
+  digits = "latin",
+  label,
   className,
   style,
 }: ScriptSheetProps) {
@@ -68,11 +77,12 @@ export function ScriptSheet({
   const visible = Q3_LINES.filter((l) => lines === "page" || !l.next);
   const total = sumBy(points, (p) => p.awarded);
   const draw = animate ? "pen-draw" : undefined;
+  const num = (value: string | number) => (digits === "bangla" ? toBanglaDigits(value) : String(value));
   const delay = (ms: number) => (animate ? ({ "--pen-delay": `${ms}ms` } as CSSProperties) : {});
 
   return (
     <figure
-      aria-label={`${nusrat.name}'s answer to question 3, page 2`}
+      aria-label={label ?? `${nusrat.name}'s answer to question 3, page 2`}
       className={cn("sheet m-0 w-full", className)}
       style={style}
     >
@@ -115,6 +125,8 @@ export function ScriptSheet({
         {showMarks && (
           <div data-layer="marks">
             {/* Rubrix is unsure of one word */}
+            {showDoubt && (
+              <>
             <span
               aria-hidden="true"
               className="absolute border-b-2 border-dashed border-warn"
@@ -127,6 +139,8 @@ export function ScriptSheet({
             >
               ?
             </span>
+              </>
+            )}
 
             {/* Red pen */}
             <div
@@ -135,7 +149,7 @@ export function ScriptSheet({
             >
               <span aria-hidden="true" className="absolute inset-0 rounded-[50%] border-pen" style={{ borderWidth: su(2) }} />
               <span className="relative font-pen font-bold text-pen" style={{ fontSize: su(28), lineHeight: su(28) }}>
-                {formatHandMark(total)}
+                {num(formatHandMark(total))}
               </span>
             </div>
             <Check
@@ -178,11 +192,11 @@ export function ScriptSheet({
                   className="grid place-items-center rounded-full bg-pen font-ui font-bold text-white"
                   style={{ width: su(18), height: su(18), fontSize: su(11) }}
                 >
-                  {point.id}
+                  {num(point.id)}
                 </span>
                 <span className="sr-only">Point {point.id}:</span>
                 <span className="font-pen font-bold text-pen" style={{ fontSize: su(28), lineHeight: su(28) }}>
-                  +{formatHandMark(point.awarded)}
+                  {`+${num(formatHandMark(point.awarded))}`}
                 </span>
               </span>
             ))}

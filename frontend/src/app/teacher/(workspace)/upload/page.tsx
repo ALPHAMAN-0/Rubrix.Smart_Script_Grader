@@ -1,8 +1,8 @@
-// Placeholder: the screen is built from doc/SmartScriptGrader.pen.
-export default function Page() {
-  return (
-    <div>
-      <h1>Upload answer scripts</h1>
-    </div>
-  );
+import type { Metadata } from "next";
+import { UploadScreen } from "@/components/upload/UploadScreen";
+
+export const metadata: Metadata = { title: "Upload answer scripts" };
+
+export default function UploadPage() {
+  return <UploadScreen />;
 }

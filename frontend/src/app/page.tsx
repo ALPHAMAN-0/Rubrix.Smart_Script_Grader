@@ -1,8 +1,10 @@
-// Placeholder: the screen is built from doc/SmartScriptGrader.pen.
+import type { Metadata } from "next";
+import { LandingPage } from "@/components/landing/LandingPage";
+
+export const metadata: Metadata = {
+  title: { absolute: "Rubrix: handwritten scripts, marked with reasons" },
+};
+
 export default function Page() {
-  return (
-    <main id="main">
-      <h1>Handwritten scripts, marked with reasons.</h1>
-    </main>
-  );
+  return <LandingPage />;
 }
