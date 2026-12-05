@@ -45,14 +45,38 @@ branch `feature/frontend-mockup`, 5 December 2026.
 | 11 | Every design frame has a route that loads with its heading, no page errors and no sideways scroll at 1440 and 390 | `e2e/navigation.spec.ts` | e2e |
 | 12 | Landing → demo dashboard → next script; student result → question 3 → back | `e2e/navigation.spec.ts`, `e2e/student.spec.ts` | e2e |
 
+## Round 2: logo and every function working
+
+| Task | RED | GREEN |
+| --- | --- | --- |
+| Demo store and settings | `pnpm vitest run src/lib/store.test.ts src/lib/settings.test.tsx`: both files failed at import | 16 of 16 passed. Commits `75f98ef` (RED) and `28a90ce` (GREEN) |
+| New logo | `pnpm vitest run src/components/brand`: 5 of 7 failed | 7 of 7 passed |
+| Exam content, script pages, practice set, ScriptSheet v2 | each new data file failed at import; ScriptSheet page tests 13 of 17 failed | 137 passed across data, script and lib |
+| Bangla landing and sign in | 20 failed, 21 passed; 3 files failed at import | 48 of 48 passed |
+| Exams list, students, settings, workspace menu | 7 files failed at import; 7 sidebar tests failed on old behaviour | 70 of 70 passed |
+| Upload, dashboard, analytics, practice sets | upload 34, dashboard 6, analytics 3 failed; practice sets failed at import | 116 of 116 passed |
+| Script review (6 questions, 4 pages, queue, flag) | 44 failed, 13 passed; route file failed at import | 73 of 73 passed |
+| Exam editor, details, review and release | try-rubric failed at import; exam data 21 failed; editor 31 failed | 108 of 108 passed |
+| Student feedback 1–6, practice, profile | 27 failed, 51 passed; 3 files failed at import | 75 of 75 passed |
+| Sidebar review count follows approvals | 2 failed, 12 passed | 25 of 25 passed |
+| Dashboard Q5 check points at Nusrat's unsure word | 1 failed, 32 passed | 20 of 20 passed |
+| End-to-end flows (`e2e/flows.spec.ts`) | written before the round's screens were combined | 112 passed, 2 skipped (desktop-only tests on the phone project) |
+
 ## Coverage
 
-`pnpm test:coverage` gives 27 files and 230 tests passed. Coverage is 96.56% statements, 93.11%
-branches, 97.66% functions and 96.83% lines. The 80% gate is set in `vitest.config.mts`.
+Round 1: `pnpm test:coverage` gave 27 files and 230 tests passed (96.56% statements, 93.11%
+branches, 97.66% functions, 96.83% lines).
+
+Round 2: `pnpm test:coverage` gives 58 files and 648 tests passed. Coverage is 98.74%
+statements, 95.28% branches, 99.17% functions and 99.17% lines. The 80% gate is set in
+`vitest.config.mts`.
 
 ## Known gaps
 
 - The pointer tooltips on the analytics charts can't be reached by keyboard. The same numbers are
   in hidden data tables.
-- Only question 3 has full data in the demo. The other questions are listed with their marks but
-  have no editor or feedback page, so their controls show a short note instead.
+- Only Nusrat Jahan's script has handwritten pages. The review queue lists the other 13 scripts
+  with their totals and flags and says plainly that their pages are not part of the demo.
+- Reading handwriting from a photo and sending anything (photos, messages, released results) need
+  the backend, which the competition only allows from 11 December. Those actions stay in this
+  browser and say so.

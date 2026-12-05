@@ -23,5 +23,6 @@ export const impact = {
   weakestTopicBefore: 41,
 } as const;
 
-/** The "Check practice sets" button has nowhere to go in the mockup, so it says so. */
-export const practiceSetNote = "Practice sets are drafted once you release the results. Nothing is sent in this demo.";
+/** The practice sets page: every support student's set, and the class set on the weakest topic. */
+export const PRACTICE_SETS_HREF = "/teacher/analytics/practice/";
+export const CLASS_SET_HREF = `${PRACTICE_SETS_HREF}?set=class`;

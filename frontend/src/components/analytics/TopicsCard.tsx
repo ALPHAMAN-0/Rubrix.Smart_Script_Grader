@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { lostMarkReasons, q3, topics } from "@/data/demo";
+import { CLASS_SET_HREF } from "@/data/analytics";
 import { cn } from "@/lib/cn";
 import { Card } from "./Card";
 
@@ -57,7 +58,7 @@ export function TopicsCard() {
           ))}
         </ul>
         <Link
-          href="/teacher/exams/new/"
+          href={CLASS_SET_HREF}
           className="link-draw inline-flex items-center gap-1.5 self-start pt-1 text-[13px] leading-[18px] font-bold text-pen-text max-md:min-h-11"
         >
           Make a 5-question practice set on this topic

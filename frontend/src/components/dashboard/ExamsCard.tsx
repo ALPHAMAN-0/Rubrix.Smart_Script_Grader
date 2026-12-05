@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { CircleCheck, ClipboardCheck, FilePenLine, Loader, type LucideIcon } from "lucide-react";
 import { teacherExams, type ExamStage } from "@/data/demo";
-import { EXAM_FILTERS, filterExams, type ExamFilter } from "@/data/dashboard";
+import { EXAM_FILTERS, examsWith, filterExams, type ExamFilter } from "@/data/dashboard";
 import { cn } from "@/lib/cn";
 import { ToneBadge, type Tone } from "./ToneBadge";
+import { useDashboardCounts } from "./useDashboard";
 
 const STAGE_BADGE: Record<ExamStage, { tone: Tone; icon: LucideIcon }> = {
   review: { tone: "warn", icon: ClipboardCheck },
@@ -23,7 +24,8 @@ const HEAD = "text-xs leading-4 font-semibold text-muted";
 
 export function ExamsCard() {
   const [filter, setFilter] = useState<ExamFilter>("all");
-  const exams = filterExams(teacherExams, filter);
+  const counts = useDashboardCounts();
+  const exams = filterExams(examsWith(teacherExams, counts), filter);
 
   return (
     <section aria-labelledby="exams-title" className="@container overflow-hidden rounded-[12px] border border-line bg-surface">

@@ -1,7 +1,7 @@
 "use client";
 
-import { useId, useState } from "react";
-import { markingRules, reviewThreshold } from "@/data/exam";
+import { useId } from "react";
+import { markingRules, type QuestionRules, type RuleId } from "@/data/exam";
 import { cn } from "@/lib/cn";
 
 // Tailwind reads class names as written, so the knob styles are spelled out for each engine.
@@ -13,14 +13,25 @@ const SLIDER = [
   "[&::-moz-range-thumb]:border-ink [&::-moz-range-thumb]:bg-surface",
 ].join(" ");
 
+interface MarkingRulesProps {
+  rules: QuestionRules;
+  /** "Accept answers in Bangla or English": the same choice as "Students may answer in". */
+  bothLanguages: boolean;
+  threshold: number;
+  onToggle: (id: RuleId) => void;
+  onThreshold: (value: number) => void;
+}
+
 /** The four marking switches and the confidence level below which Rubrix asks the teacher. */
-export function MarkingRules() {
+export function MarkingRules({ rules, bothLanguages, threshold, onToggle, onThreshold }: MarkingRulesProps) {
   const headingId = useId();
   const sliderId = useId();
-  const [rules, setRules] = useState(markingRules);
-  const [threshold, setThreshold] = useState(reviewThreshold);
-
-  const toggle = (id: string) => setRules((all) => all.map((r) => (r.id === id ? { ...r, on: !r.on } : r)));
+  const on: Record<RuleId, boolean> = {
+    "half-marks": rules.halfMarks,
+    "both-languages": bothLanguages,
+    spelling: rules.spelling,
+    "short-answers": rules.flagShort,
+  };
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3.5 rounded-md bg-canvas p-5">
@@ -29,13 +40,13 @@ export function MarkingRules() {
       </h3>
 
       <ul className="flex flex-col gap-3.5 max-md:gap-0">
-        {rules.map((rule) => (
+        {markingRules.map((rule) => (
           <li key={rule.id}>
             <button
               type="button"
               role="switch"
-              aria-checked={rule.on}
-              onClick={() => toggle(rule.id)}
+              aria-checked={on[rule.id]}
+              onClick={() => onToggle(rule.id)}
               className="flex w-full items-center gap-3 rounded-sm text-left text-[13px] leading-[18px] text-ink-2 max-md:min-h-11"
             >
               <span className="flex-1">{rule.label}</span>
@@ -43,7 +54,7 @@ export function MarkingRules() {
                 aria-hidden="true"
                 className={cn(
                   "flex h-5 w-[34px] shrink-0 items-center rounded-full p-0.5 transition-colors",
-                  rule.on ? "justify-end bg-ink" : "justify-start bg-line-strong",
+                  on[rule.id] ? "justify-end bg-ink" : "justify-start bg-line-strong",
                 )}
               >
                 <span className="size-4 rounded-full bg-surface shadow-[0_1px_2px_#15171c33]" />
@@ -70,7 +81,7 @@ export function MarkingRules() {
           step={5}
           value={threshold}
           aria-valuetext={`${threshold}%`}
-          onChange={(e) => setThreshold(Number(e.target.value))}
+          onChange={(e) => onThreshold(Number(e.target.value))}
           // The filled part of the track ends under the centre of the 16px knob.
           style={{
             background: `linear-gradient(to right, var(--ink) calc(8px + (100% - 16px) * ${threshold / 100}), var(--line-strong) 0) center / 100% 4px no-repeat`,

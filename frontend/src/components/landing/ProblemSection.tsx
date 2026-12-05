@@ -1,5 +1,5 @@
 import { Hourglass, MessageSquareOff, Scale } from "lucide-react";
-import { problems } from "@/data/landing";
+import { landing, type Lang } from "@/data/landing";
 import { cn } from "@/lib/cn";
 import { Eyebrow, Section, SectionBody, SectionHeading, WRAP } from "./Section";
 import { ICON } from "./tones";
@@ -9,21 +9,19 @@ const ICONS = [Hourglass, Scale, MessageSquareOff];
 /** Large numbers on sun-soft: red and amber pass 3:1, bright teal does not, so 03 uses its text tone. */
 const NUMBER_TONE = ["text-pen", "text-warn", "text-teal-text"];
 
-export function ProblemSection() {
+export function ProblemSection({ lang = "en" }: { lang?: Lang }) {
+  const t = landing[lang].problem;
   return (
     <Section labelledBy="problem-title" className="bg-sun-soft">
       <div className={cn(WRAP, "flex flex-col gap-10 lg:flex-row lg:gap-12 xl:gap-20")}>
         <div className="flex flex-col gap-4 lg:w-[360px] lg:shrink-0 xl:w-[440px]">
-          <Eyebrow tone="pen">The problem</Eyebrow>
-          <SectionHeading id="problem-title">After every exam, a stack of scripts and a score with no reasons.</SectionHeading>
-          <SectionBody>
-            Marking is still done almost entirely by hand. It takes teachers days, marks drift between examiners, and students
-            rarely find out where their marks went.
-          </SectionBody>
+          <Eyebrow tone="pen">{t.eyebrow}</Eyebrow>
+          <SectionHeading id="problem-title">{t.heading}</SectionHeading>
+          <SectionBody>{t.body}</SectionBody>
         </div>
 
         <ol className="min-w-0 flex-1 border-t border-sun">
-          {problems.map((problem, i) => {
+          {t.items.map((problem, i) => {
             const Icon = ICONS[i];
             return (
               <li key={problem.number} className="flex gap-4 border-b border-sun py-7 md:gap-6">

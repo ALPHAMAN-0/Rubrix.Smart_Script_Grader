@@ -13,14 +13,26 @@ The clickable frontend mockup for **Rubrix: Smart Script Grader**, built from th
 
 | Design frame | Route | What you can try |
 | --- | --- | --- |
-| 01 Landing Page | `/` | Change a rubric mark in "For teachers"; jump to each section |
-| 02 Teacher Dashboard | `/teacher/` | Filter exams; continue to the next script |
-| 03 Create Exam & Rubric | `/teacher/exams/new/` | Split marks across rubric points, add a point, set marking rules |
-| 04 Upload Scripts | `/teacher/upload/` | Pick files (kept in the browser), search the batch, page through it |
-| 05 Script Review | `/teacher/review/` | Change marks and watch the totals and red pen follow; hide the marks; accept |
-| 06 Class Analytics | `/teacher/analytics/` | Topics, score bands, progress, students who need support |
-| 07 Student Result (Mobile) | `/student/` | Bangla result with marks for every question |
-| 08 Student Feedback (Mobile) | `/student/questions/3/` | Where the marks went on question 3, with the teacher's note |
+| 01 Landing Page · 09 Bangla | `/` · `/bn/` | Switch language; change a rubric mark in "For teachers" |
+| 10 Sign In | `/signin/` | Continue as the demo teacher or the demo student (no accounts) |
+| 02 Teacher Dashboard | `/teacher/` | Counts follow your approvals and releases; each item opens the exact row or question |
+| 11 Exams & Rubrics | `/teacher/exams/` | Filter and search exams; each one opens its next step |
+| 03 Create Exam & Rubric · 03b · 03e | `/teacher/exams/new/` · `details/` | Edit all six questions, add, move or remove them; "Try your rubric" marks a typed answer |
+| 03c Review & Release | `/teacher/exams/release/` | Release approved results (and undo) |
+| 04 Upload Scripts · 04b · 04c | `/teacher/upload/` | Add files to the batch, ask for a clearer photo, match a script, run marking |
+| 05 Script Review · 05b–05e | `/teacher/review/` (`?q=1`–`6`) | All six questions on four pages; change marks, accept, flag, review queue |
+| 06 Class Analytics · 06b | `/teacher/analytics/` · `practice/` | Compare exams, share; approve and send practice sets |
+| 12 Students | `/teacher/students/` (`?roll=N`) | Search and sort the class; open a student's history |
+| 13 Settings | sidebar gear | Interface language, colourful or classic palette, reset the demo |
+| 07 Student Result (Mobile) | `/student/` | Bangla or English result; every question opens its feedback |
+| 08 Student Feedback (Mobile) | `/student/questions/1/` – `6/` | Where the marks went, the teacher's note, ask the teacher |
+| 15 Student Practice · 16 Profile | `/student/practice/` · `/student/me/` | Five Newton's-law questions with checking; history and sent questions |
+
+What you change is kept in this browser's localStorage (see `src/lib/store-keys.ts`) so it
+follows you across screens. Settings → Reset demo clears it. Nothing is sent anywhere.
+
+The logo (an R whose leg is the teacher's red tick) is in the "00 Brand" frame of the design
+file and in `src/components/brand/Logo.tsx`.
 
 ## Stack
 

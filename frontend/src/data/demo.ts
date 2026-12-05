@@ -159,6 +159,9 @@ export const topics = [
   { name: "Work and energy", percent: 74 },
 ] as const;
 
+/** An analytics topic, by its name: links exam questions and practice sets to the topic chart. */
+export type TopicId = (typeof topics)[number]["name"];
+
 export const lostMarkReasons = [
   { reason: "Left out the unit of force (newton, N)", scripts: 31 },
   { reason: "Example not linked to acceleration", scripts: 24 },

@@ -1,26 +1,19 @@
 "use client";
 
-import { Plus, X } from "lucide-react";
-import { useId, useState } from "react";
+import { Check, Pencil, Plus, X } from "lucide-react";
+import { useId, useRef, useState } from "react";
 import { MarkStepper } from "@/components/ui/MarkStepper";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { q3Rubric } from "@/data/demo";
+import { splitWords, type DraftPoint } from "@/data/exam";
 import { formatMark, sumBy } from "@/lib/marks";
 import { cn } from "@/lib/cn";
-
-interface EditablePoint {
-  key: string;
-  title: string;
-  acceptWords: readonly string[];
-  marks: number;
-  /** Added on this screen: its words and wording are typed in. */
-  added: boolean;
-}
 
 const BANGLA = /[ঀ-৿]/;
 const chip = "rounded-sm bg-sunken px-[9px] py-[3px] text-xs leading-[17px] font-medium text-ink-2 @[40rem]:whitespace-nowrap";
 const ROW_GRID =
   "grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-x-0 gap-y-2 px-3.5 @[40rem]:grid-cols-[36px_minmax(0,1fr)_280px_116px]";
+const field = "w-full rounded-[8px] bg-surface px-3 text-ink ring-1 ring-line-strong ring-inset placeholder:text-muted max-md:h-11";
+const iconButton = "grid size-9 shrink-0 place-items-center rounded-[8px] transition-colors max-md:size-11";
 
 /** Shows the first word (or both, when there are two) and a "+N" chip that opens the rest. */
 function AcceptWords({ words }: { words: readonly string[] }) {
@@ -60,26 +53,45 @@ function AcceptWords({ words }: { words: readonly string[] }) {
 }
 
 interface RubricPointsProps {
+  points: readonly DraftPoint[];
   /** The question's marks: the points must add up to this. */
   marks: number;
+  /** The id the next added point will get, so it opens ready to type in. */
+  nextPointId: string;
+  onChange: (points: DraftPoint[]) => void;
+  onAdd: () => void;
 }
 
-/** The rubric for question 3: what earns each mark, the words to accept and the marks per point. */
-export function RubricPoints({ marks }: RubricPointsProps) {
+const isBlank = (p: DraftPoint) => !p.title.trim() && !p.words.trim();
+
+/** The rubric: what earns each mark, the words to look for and the marks per point. Every point can be edited. */
+export function RubricPoints({ points, marks, nextPointId, onChange, onAdd }: RubricPointsProps) {
   const headingId = useId();
-  const [points, setPoints] = useState<EditablePoint[]>(() =>
-    q3Rubric.map((p) => ({ key: `p${p.id}`, title: p.title, acceptWords: p.acceptWords, marks: p.max, added: false })),
-  );
-  const [nextKey, setNextKey] = useState(1);
+  // Points open for editing; a blank point (a new question's first one) starts open.
+  const [editing, setEditing] = useState<ReadonlySet<string>>(() => new Set(points.filter(isBlank).map((p) => p.id)));
+  // The point whose first field, or whose Edit button, should take focus when it appears.
+  const [focus, setFocus] = useState<{ id: string; on: "field" | "edit" } | null>(null);
+  const addRef = useRef<HTMLButtonElement>(null);
   const split = sumBy(points, (p) => p.marks);
   const balanced = split === marks;
 
-  const update = (key: string, change: Partial<EditablePoint>) =>
-    setPoints((all) => all.map((p) => (p.key === key ? { ...p, ...change } : p)));
-
-  const addPoint = () => {
-    setPoints((all) => [...all, { key: `new${nextKey}`, title: "", acceptWords: [], marks: 0, added: true }]);
-    setNextKey((k) => k + 1);
+  const update = (id: string, change: Partial<DraftPoint>) => onChange(points.map((p) => (p.id === id ? { ...p, ...change } : p)));
+  const setOpen = (id: string, open: boolean) => {
+    setEditing((all) => {
+      const next = new Set(all);
+      if (open) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+    setFocus({ id, on: open ? "field" : "edit" });
+  };
+  const remove = (id: string) => {
+    onChange(points.filter((p) => p.id !== id));
+    addRef.current?.focus();
+  };
+  const add = () => {
+    setOpen(nextPointId, true);
+    onAdd();
   };
 
   return (
@@ -115,9 +127,11 @@ export function RubricPoints({ marks }: RubricPointsProps) {
         <ol aria-labelledby={headingId}>
           {points.map((point, i) => {
             const n = i + 1;
-            const name = point.added ? `rubric point ${n}` : point.title;
+            const open = editing.has(point.id);
+            const words = splitWords(point.words);
+            const name = open || !point.title.trim() ? `rubric point ${n}` : point.title;
             return (
-              <li key={point.key} className={cn(ROW_GRID, "min-h-[63.5px] border-b border-line py-3")}>
+              <li key={point.id} className={cn(ROW_GRID, "min-h-[63.5px] border-b border-line py-3")}>
                 <span
                   aria-hidden="true"
                   className="grid size-5 place-items-center rounded-full bg-pen text-[11px] leading-[11px] font-bold text-white"
@@ -126,42 +140,79 @@ export function RubricPoints({ marks }: RubricPointsProps) {
                 </span>
 
                 <div className="col-span-2 flex min-w-0 items-center gap-2 @[40rem]:col-span-1 @[40rem]:pr-4">
-                  {point.added ? (
+                  {open ? (
                     <>
                       <input
-                        // The row was just added by this click, so its first field takes focus.
-                        autoFocus
+                        // Focus moves into the row the teacher just opened or added.
+                        autoFocus={focus?.id === point.id && focus.on === "field"}
                         aria-label={`What earns the marks, point ${n}`}
                         placeholder="What earns the marks"
                         value={point.title}
-                        onChange={(e) => update(point.key, { title: e.target.value })}
-                        className="h-9 min-w-0 flex-1 rounded-[8px] bg-surface px-3 text-sm text-ink ring-1 ring-line-strong ring-inset placeholder:text-muted max-md:h-11"
+                        onChange={(e) => update(point.id, { title: e.target.value })}
+                        className={cn(field, "h-9 min-w-0 flex-1 text-sm")}
                       />
                       <button
                         type="button"
+                        aria-label={`Done editing point ${n}`}
+                        onClick={() => setOpen(point.id, false)}
+                        className={cn(iconButton, "bg-ink text-white hover:bg-ink-2")}
+                      >
+                        <Check aria-hidden="true" size={16} />
+                      </button>
+                      <button
+                        type="button"
                         aria-label={`Remove rubric point ${n}`}
-                        onClick={() => setPoints((all) => all.filter((p) => p.key !== point.key))}
-                        className="grid size-8 shrink-0 place-items-center rounded-sm text-muted transition-colors hover:bg-sunken hover:text-ink max-md:size-11"
+                        onClick={() => remove(point.id)}
+                        className={cn(iconButton, "text-muted ring-1 ring-line-strong ring-inset hover:bg-sunken hover:text-ink")}
                       >
                         <X aria-hidden="true" size={16} />
                       </button>
                     </>
                   ) : (
-                    <p className="text-sm leading-5 font-medium text-ink">{point.title}</p>
+                    <>
+                      <p className={cn("min-w-0 flex-1 text-sm leading-5 font-medium", point.title.trim() ? "text-ink" : "text-muted italic")}>
+                        {point.title.trim() || "No wording yet"}
+                      </p>
+                      <button
+                        type="button"
+                        aria-label={`Edit point ${n}`}
+                        autoFocus={focus?.id === point.id && focus.on === "edit"}
+                        onClick={() => setOpen(point.id, true)}
+                        className="grid size-7 shrink-0 place-items-center rounded-sm text-muted transition-colors hover:bg-sunken hover:text-ink max-md:size-11"
+                      >
+                        <Pencil aria-hidden="true" size={14} />
+                      </button>
+                    </>
                   )}
                 </div>
 
-                <div className="col-span-2 col-start-2 min-w-0 @[22rem]:col-span-1 @[22rem]:pr-3 @[40rem]:col-start-3 @[40rem]:pr-0">
-                  {point.added ? (
-                    <input
-                      aria-label={`Also accept these words, point ${n}`}
-                      placeholder="Words, separated by commas"
-                      value={point.acceptWords.join(",")}
-                      onChange={(e) => update(point.key, { acceptWords: e.target.value.split(",") })}
-                      className="h-9 w-full rounded-[8px] bg-surface px-3 text-[13px] text-ink ring-1 ring-line-strong ring-inset placeholder:text-muted max-md:h-11"
-                    />
+                <div className="col-span-2 col-start-2 flex min-w-0 flex-col gap-1.5 @[22rem]:col-span-1 @[22rem]:pr-3 @[40rem]:col-start-3 @[40rem]:pr-0">
+                  {open ? (
+                    <>
+                      <input
+                        aria-label={`Also accept these words, point ${n}`}
+                        placeholder="Words, separated by commas"
+                        value={point.words}
+                        onChange={(e) => update(point.id, { words: e.target.value })}
+                        className={cn(field, "h-9 text-[13px]")}
+                      />
+                      <label className="flex cursor-pointer items-center gap-2 text-xs leading-4 font-medium text-ink-2 max-md:min-h-11">
+                        <input
+                          type="checkbox"
+                          checked={point.needsAll}
+                          onChange={(e) => update(point.id, { needsAll: e.target.checked })}
+                          className="size-4 shrink-0 cursor-pointer accent-ink"
+                        />
+                        Needs every word (some of them: half marks)
+                      </label>
+                    </>
+                  ) : words.length > 0 ? (
+                    <>
+                      <AcceptWords words={words} />
+                      {point.needsAll && <p className="text-[11px] leading-[14px] text-muted">Needs every word</p>}
+                    </>
                   ) : (
-                    <AcceptWords words={point.acceptWords} />
+                    <p className="text-xs leading-4 text-muted italic">No words yet</p>
                   )}
                 </div>
 
@@ -174,7 +225,7 @@ export function RubricPoints({ marks }: RubricPointsProps) {
                   max={marks}
                   allowHalf={false}
                   showMax={false}
-                  onChange={(value) => update(point.key, { marks: value })}
+                  onChange={(value) => update(point.id, { marks: value })}
                   // Narrow cards stack wording, words and marks; wider ones put the marks beside the words.
                   className="col-start-3 row-start-3 @[22rem]:row-start-2 @[40rem]:col-start-4 @[40rem]:row-start-1"
                 />
@@ -184,8 +235,9 @@ export function RubricPoints({ marks }: RubricPointsProps) {
         </ol>
 
         <button
+          ref={addRef}
           type="button"
-          onClick={addPoint}
+          onClick={add}
           className="flex h-12 w-full items-center gap-2 px-3.5 text-[13px] leading-[17px] font-semibold text-ink transition-colors hover:bg-canvas"
         >
           <Plus aria-hidden="true" size={16} />

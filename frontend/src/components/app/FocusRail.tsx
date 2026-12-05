@@ -5,11 +5,18 @@ import { usePathname } from "next/navigation";
 import { LogoMark } from "@/components/brand/Logo";
 import { teacher } from "@/data/demo";
 import { cn } from "@/lib/cn";
-import { TEACHER_NAV, navLabel, normalisePath } from "./nav";
+import { useSettings } from "@/lib/settings";
+import { navLabel, normalisePath } from "./nav";
+import { useTeacherNav } from "./useTeacherNav";
+import { SHELL_TEXT, langAttr } from "./shellText";
 
 /** The narrow icon rail used while reviewing, so the script gets the room. */
 export function FocusRail({ className }: { className?: string }) {
   const path = normalisePath(usePathname());
+  const nav = useTeacherNav();
+  const { settings } = useSettings();
+  const t = SHELL_TEXT[settings.language];
+  const lang = langAttr(settings.language);
 
   return (
     <div className={cn("flex h-full w-16 flex-col items-center justify-between bg-surface py-5", className)}>
@@ -17,17 +24,18 @@ export function FocusRail({ className }: { className?: string }) {
         <Link href="/" aria-label="Rubrix home">
           <LogoMark size={30} />
         </Link>
-        <nav aria-label="Teacher workspace">
+        <nav aria-label={t.navLabel} lang={lang}>
           <ul className="flex flex-col items-center gap-2">
-            {TEACHER_NAV.map((item) => {
+            {nav.map((item) => {
               const current = item.match(path);
               const Icon = item.icon;
+              const label = t.nav[item.key];
               return (
-                <li key={item.label}>
+                <li key={item.key}>
                   <Link
                     href={item.href}
-                    title={item.label}
-                    aria-label={navLabel(item) ?? item.label}
+                    title={label}
+                    aria-label={navLabel(item, t) ?? label}
                     aria-current={current ? "page" : undefined}
                     className={cn(
                       "grid size-10 place-items-center rounded-[8px] transition-colors",

@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Flag, Info, X } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Flag } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { annualExam, nusrat } from "@/data/demo";
 import { reviewBatch } from "@/data/review";
@@ -12,14 +11,25 @@ import { cn } from "@/lib/cn";
 const iconButton =
   "btn grid size-9 shrink-0 place-items-center rounded-[8px] bg-surface text-ink-2 ring-1 ring-inset ring-line hover:text-ink hover:ring-line-strong hover:shadow-chip max-md:size-11";
 
-/** Student, exam and batch position, with the script-level actions. */
-export function ReviewTopBar({ className }: { className?: string }) {
-  const [flagged, setFlagged] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-  const { scriptNumber, scripts, approved } = reviewBatch;
+const textButton = "link-draw shrink-0 text-xs leading-4 font-bold text-warn-text max-md:min-h-11";
 
-  const openScript = (number: number) =>
-    setNote(`Script ${number} opens in the full version of Rubrix. This demo has ${nusrat.name}'s script only.`);
+interface ReviewTopBarProps {
+  /** Scripts approved in the batch, Nusrat's included once she is done. */
+  approved: number;
+  flagged: boolean;
+  flagReason?: string;
+  /** Open the review queue one script back or on. */
+  onPrevious: () => void;
+  onNext: () => void;
+  /** Open the flag form (to flag, or to change the reason). */
+  onFlag: () => void;
+  onRemoveFlag: () => void;
+  className?: string;
+}
+
+/** Student, exam and batch position, with the script-level actions. */
+export function ReviewTopBar({ approved, flagged, flagReason, onPrevious, onNext, onFlag, onRemoveFlag, className }: ReviewTopBarProps) {
+  const { scriptNumber, scripts } = reviewBatch;
 
   return (
     <div className={cn("border-b border-line bg-surface", className)}>
@@ -55,15 +65,15 @@ export function ReviewTopBar({ className }: { className?: string }) {
             aria-valuenow={approved}
             className="h-1 overflow-hidden rounded-[2px] bg-sunken"
           >
-            <div className="h-full rounded-[2px] bg-ok" style={{ width: `${percent(approved, scripts)}%` }} />
+            <div className="h-full rounded-[2px] bg-ok transition-[width] duration-300" style={{ width: `${percent(approved, scripts)}%` }} />
           </div>
         </div>
 
         <div className="flex gap-1.5">
-          <button type="button" aria-label="Previous script" className={iconButton} onClick={() => openScript(scriptNumber - 1)}>
+          <button type="button" aria-label="Previous script" aria-haspopup="dialog" className={iconButton} onClick={onPrevious}>
             <ChevronLeft aria-hidden="true" size={16} strokeWidth={2} />
           </button>
-          <button type="button" aria-label="Next script" className={iconButton} onClick={() => openScript(scriptNumber + 1)}>
+          <button type="button" aria-label="Next script" aria-haspopup="dialog" className={iconButton} onClick={onNext}>
             <ChevronRight aria-hidden="true" size={16} strokeWidth={2} />
           </button>
         </div>
@@ -71,30 +81,26 @@ export function ReviewTopBar({ className }: { className?: string }) {
         <Button
           variant="secondary"
           icon={Flag}
-          aria-pressed={flagged}
-          onClick={() => setFlagged((f) => !f)}
+          aria-haspopup="dialog"
+          onClick={onFlag}
           className={cn("max-md:ml-auto", flagged && "bg-warn-soft! text-warn-text! ring-warn/60!")}
         >
           {flagged ? "Flagged" : "Flag script"}
         </Button>
       </div>
 
-      <div role="status">
-        {note && (
-          <div className="flex items-center gap-2 border-t border-line bg-canvas px-4 py-1.5 text-xs leading-4 text-ink-2 md:px-6">
-            <Info aria-hidden="true" size={14} className="shrink-0 text-muted" />
-            <p className="flex-1">{note}</p>
-            <button
-              type="button"
-              aria-label="Dismiss note"
-              onClick={() => setNote(null)}
-              className="grid size-6 shrink-0 place-items-center rounded-sm text-muted hover:bg-sunken hover:text-ink max-md:size-11"
-            >
-              <X aria-hidden="true" size={14} />
-            </button>
-          </div>
-        )}
-      </div>
+      {flagged && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-warn/30 bg-warn-soft px-4 py-1.5 md:px-6">
+          <Flag aria-hidden="true" size={14} className="shrink-0 text-warn" />
+          <p className="min-w-0 flex-1 text-xs leading-4 font-semibold text-warn-text">Flagged: {flagReason}</p>
+          <button type="button" aria-haspopup="dialog" onClick={onFlag} className={textButton}>
+            Change
+          </button>
+          <button type="button" onClick={onRemoveFlag} className={textButton}>
+            Remove flag
+          </button>
+        </div>
+      )}
     </div>
   );
 }

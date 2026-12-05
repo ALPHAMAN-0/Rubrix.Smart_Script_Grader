@@ -1,25 +1,27 @@
 "use client";
 
 import { GripVertical, Plus } from "lucide-react";
-import { useId, useState } from "react";
+import { useId, type ReactNode } from "react";
 import { StatusBadge } from "@/components/ui/StatusBadge";
-import { annualExam, nusratAnswers } from "@/data/demo";
-import { editingQuestion } from "@/data/exam";
+import type { DraftQuestion } from "@/data/exam";
 import { formatMark, sumBy } from "@/lib/marks";
 import { cn } from "@/lib/cn";
 
 interface QuestionOutlineProps {
-  /** The marks set on the question being edited, which may change live. */
-  editingMarks: number;
+  questions: readonly DraftQuestion[];
+  openIndex: number;
+  /** From the exam details: the questions should add up to this. */
+  fullMarks: number;
+  onOpen: (index: number) => void;
+  onAdd: () => void;
+  /** A short note under "Add question", e.g. "Question 7 removed. Undo". */
+  notice?: ReactNode;
 }
 
-/** Every question of the exam with its marks. Only question 3 has a full rubric in the demo. */
-export function QuestionOutline({ editingMarks }: QuestionOutlineProps) {
+/** Every question of the exam with its marks; the open one is highlighted. */
+export function QuestionOutline({ questions, openIndex, fullMarks, onOpen, onAdd, notice }: QuestionOutlineProps) {
   const headingId = useId();
-  const [askedToAdd, setAskedToAdd] = useState(false);
-  const questions = nusratAnswers.map((q) => ({ ...q, marks: q.number === editingQuestion ? editingMarks : q.max }));
   const total = sumBy(questions, (q) => q.marks);
-  const full = annualExam.fullMarks;
 
   return (
     <section
@@ -31,30 +33,43 @@ export function QuestionOutline({ editingMarks }: QuestionOutlineProps) {
           Questions
         </h2>
         <span aria-live="polite">
-          <StatusBadge status={total === full ? "approved" : "review"}>
-            {formatMark(total)} of {formatMark(full)} marks set
+          <StatusBadge status={total === fullMarks ? "approved" : "review"}>
+            {formatMark(total)} of {formatMark(fullMarks)} marks set
           </StatusBadge>
         </span>
       </div>
 
-      <ol aria-labelledby={headingId} className="grid gap-0.5 p-2 md:grid-flow-col md:grid-cols-2 md:grid-rows-3 xl:flex xl:flex-col">
-        {questions.map((q) => {
-          const current = q.number === editingQuestion;
+      <ol aria-labelledby={headingId} className="grid gap-0.5 p-2 md:grid-cols-2 xl:flex xl:flex-col">
+        {questions.map((q, i) => {
+          const open = i === openIndex;
           return (
-            <li
-              key={q.number}
-              aria-current={current ? "true" : undefined}
-              className={cn("flex items-center gap-2.5 rounded-[8px] px-2.5 py-[9px]", current && "bg-sunken")}
-            >
-              <GripVertical aria-hidden="true" size={14} className="shrink-0 text-line-strong" />
-              <span className={cn("font-mono text-xs font-semibold", current ? "text-ink" : "text-muted")}>Q{q.number}</span>
-              <span className={cn("min-w-0 flex-1 text-[13px] leading-[18px] text-ink", current ? "font-semibold" : "font-medium")}>
-                {q.title}
-              </span>
-              <span className="text-[13px] leading-[17px] font-semibold text-ink-2 tabular-nums">
-                {formatMark(q.marks)}
-                <span className="sr-only"> marks</span>
-              </span>
+            <li key={q.id}>
+              <button
+                type="button"
+                aria-current={open ? "true" : undefined}
+                onClick={() => onOpen(i)}
+                className={cn(
+                  "flex w-full items-center gap-2.5 rounded-[8px] px-2.5 py-[9px] text-left transition-colors max-md:min-h-11",
+                  open ? "bg-sunken" : "hover:bg-canvas",
+                )}
+              >
+                {/* Order changes with the move buttons in the editor; the grip is a visual cue only. */}
+                <GripVertical aria-hidden="true" size={14} className="shrink-0 text-line-strong" />
+                <span className={cn("font-mono text-xs font-semibold", open ? "text-ink" : "text-muted")}>Q{i + 1}</span>
+                <span
+                  className={cn(
+                    "min-w-0 flex-1 text-[13px] leading-[18px]",
+                    q.title ? "text-ink" : "text-muted italic",
+                    open ? "font-semibold" : "font-medium",
+                  )}
+                >
+                  {q.title || "Untitled question"}
+                </span>
+                <span className="text-[13px] leading-[17px] font-semibold text-ink-2 tabular-nums">
+                  {formatMark(q.marks)}
+                  <span className="sr-only"> marks</span>
+                </span>
+              </button>
             </li>
           );
         })}
@@ -63,15 +78,15 @@ export function QuestionOutline({ editingMarks }: QuestionOutlineProps) {
       <div className="border-t border-line">
         <button
           type="button"
-          onClick={() => setAskedToAdd(true)}
+          onClick={onAdd}
           className="flex w-full items-center gap-2 px-[18px] py-3 text-[13px] leading-[17px] font-semibold text-ink transition-colors hover:bg-canvas max-md:min-h-11"
         >
           <Plus aria-hidden="true" size={16} />
           Add question
         </button>
-        <p role="status" className={cn("text-xs leading-4 text-muted", askedToAdd && "px-[18px] pb-3")}>
-          {askedToAdd ? "In this demo, only question 3 has a rubric to edit." : ""}
-        </p>
+        <div role="status" className="flex flex-wrap items-center gap-x-2 px-[18px] text-xs leading-4 text-muted empty:hidden [&:not(:empty)]:pb-3">
+          {notice}
+        </div>
       </div>
     </section>
   );

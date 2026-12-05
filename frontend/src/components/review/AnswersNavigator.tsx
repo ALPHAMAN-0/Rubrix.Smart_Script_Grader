@@ -18,14 +18,15 @@ interface AnswersNavigatorProps {
   answers: readonly Answer[];
   /** The answer on screen. */
   current: number;
+  onOpen: (question: number) => void;
   className?: string;
 }
 
 /**
  * The script's answers with their state and marks, and the live script total.
- * From 1024 to 1279px it folds into a strip of question numbers.
+ * Each answer opens with a click. From 1024 to 1279px the list folds into a strip of question numbers.
  */
-export function AnswersNavigator({ answers, current, className }: AnswersNavigatorProps) {
+export function AnswersNavigator({ answers, current, onOpen, className }: AnswersNavigatorProps) {
   const headingId = useId();
   const total = sumBy(answers, (a) => a.awarded);
   const max = sumBy(answers, (a) => a.max);
@@ -47,42 +48,46 @@ export function AnswersNavigator({ answers, current, className }: AnswersNavigat
           const state = STATES[answer.state];
           const StateIcon = state.icon;
           return (
-            <li
-              key={answer.number}
-              aria-current={isCurrent ? "true" : undefined}
-              className={cn(
-                "flex items-center gap-3 rounded-[8px] px-3 py-2.5 lg:max-xl:justify-center lg:max-xl:px-0",
-                isCurrent && "bg-sunken",
-              )}
-            >
-              <span
+            <li key={answer.number} className="flex">
+              <button
+                type="button"
+                aria-current={isCurrent ? "true" : undefined}
+                aria-label={`Question ${answer.number}: ${answer.title}, ${state.label}, ${formatMark(answer.awarded)} of ${formatMark(answer.max)} marks`}
+                onClick={() => onOpen(answer.number)}
                 className={cn(
-                  "relative grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold",
-                  isCurrent ? "bg-pen text-white" : "text-ink-2 ring-1 ring-inset ring-line-strong",
+                  "flex w-full items-center gap-3 rounded-[8px] px-3 py-2.5 text-left transition-colors lg:max-xl:justify-center lg:max-xl:px-0",
+                  isCurrent ? "bg-sunken" : "hover:bg-canvas",
                 )}
               >
-                {answer.number}
-                {/* In the folded strip the state line is hidden, so the number carries its icon. */}
                 <span
-                  aria-hidden="true"
-                  className="absolute -right-1.5 -bottom-1 hidden size-3.5 place-items-center rounded-full bg-surface lg:max-xl:grid"
+                  className={cn(
+                    "relative grid size-7 shrink-0 place-items-center rounded-full text-[13px] font-bold",
+                    isCurrent ? "bg-pen text-white" : "text-ink-2 ring-1 ring-inset ring-line-strong",
+                  )}
                 >
-                  <StateIcon size={12} strokeWidth={2.2} className={state.iconTone} />
+                  {answer.number}
+                  {/* In the folded strip the state line is hidden, so the number carries its icon. */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-1.5 -bottom-1 hidden size-3.5 place-items-center rounded-full bg-surface lg:max-xl:grid"
+                  >
+                    <StateIcon size={12} strokeWidth={2.2} className={state.iconTone} />
+                  </span>
                 </span>
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-px lg:max-xl:sr-only">
-                <p className="text-[13px] leading-[18px] font-semibold text-ink">{answer.title}</p>
-                <p className={cn("flex items-center gap-[5px] text-xs leading-4", state.textTone)}>
-                  <StateIcon aria-hidden="true" size={12} strokeWidth={2.2} className={cn("shrink-0", state.iconTone)} />
-                  {state.label}
-                </p>
-              </div>
-              <p className="flex shrink-0 items-end gap-px lg:max-xl:sr-only">
-                <span className={cn("text-[15px] leading-[18px] font-bold tabular-nums", isCurrent ? "text-pen-text" : "text-ink")}>
-                  {formatMark(answer.awarded)}
+                <span className="flex min-w-0 flex-1 flex-col gap-px lg:max-xl:sr-only">
+                  <span className="text-[13px] leading-[18px] font-semibold text-ink">{answer.title}</span>
+                  <span className={cn("flex items-center gap-[5px] text-xs leading-4", state.textTone)}>
+                    <StateIcon aria-hidden="true" size={12} strokeWidth={2.2} className={cn("shrink-0", state.iconTone)} />
+                    {state.label}
+                  </span>
                 </span>
-                <span className="text-xs leading-[17px] text-muted">/{formatMark(answer.max)}</span>
-              </p>
+                <span className="flex shrink-0 items-end gap-px lg:max-xl:sr-only">
+                  <span className={cn("text-[15px] leading-[18px] font-bold tabular-nums", isCurrent ? "text-pen-text" : "text-ink")}>
+                    {formatMark(answer.awarded)}
+                  </span>
+                  <span className="text-xs leading-[17px] text-muted">/{formatMark(answer.max)}</span>
+                </span>
+              </button>
             </li>
           );
         })}

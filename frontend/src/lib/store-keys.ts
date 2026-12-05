@@ -3,7 +3,7 @@
 export const STORE_KEYS = {
   /** { language: "en" | "bn"; palette: "colorful" | "classic" } */
   settings: "rubrix:settings",
-  /** Teacher's review of Nusrat's script: { marks: Record<question, number[]>; approved: number[]; flagged: boolean } */
+  /** Teacher's review of Nusrat's script: { marks: Record<question, number[]>; approved: number[]; flagged: boolean; flagReason?: string }. Feedback edits live in "rubrix:review:feedback". */
   review: "rubrix:review:nusrat",
   /** Results release for the Section B annual exam: { released: boolean; releasedAt: string | null } */
   release: "rubrix:release:annual-b",

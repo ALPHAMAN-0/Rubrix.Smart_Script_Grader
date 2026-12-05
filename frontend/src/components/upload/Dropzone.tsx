@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, useRef, useState, type ChangeEvent, type DragEvent } from "react";
-import { FileText, FileUp, FolderOpen, Info, X } from "lucide-react";
+import { FileText, FileUp, FolderOpen, Info, Plus, X } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 import { ACCEPTED_EXTENSIONS, MAX_FILE_MB, checkFile, formatFileSize } from "@/data/upload";
 import { cn } from "@/lib/cn";
 
@@ -16,15 +17,16 @@ const PICKER =
   "btn inline-flex min-h-[38px] cursor-pointer items-center justify-center gap-2 rounded-sm bg-surface px-4 text-sm leading-5 font-semibold whitespace-nowrap text-ink ring-1 ring-line-strong ring-inset hover:shadow-chip hover:ring-ink-2/50 max-md:min-h-11 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-sky";
 
 /**
- * The drop area. Files the teacher picks or drops are only listed here, on this
- * device: this mockup has no server, so nothing is uploaded or sent anywhere.
+ * The drop area. Files the teacher picks or drops are listed here, then added to
+ * the batch on this device: this mockup has no server, so nothing is sent anywhere.
  */
-export function Dropzone() {
+export function Dropzone({ onAdd }: { onAdd: (files: { name: string; size: number }[]) => void }) {
   const titleId = useId();
   const nextId = useRef(0);
   const [queue, setQueue] = useState<QueuedFile[]>([]);
   const [turnedAway, setTurnedAway] = useState<string[]>([]);
   const [dragging, setDragging] = useState(false);
+  const [addedCount, setAddedCount] = useState<number | null>(null);
 
   function addFiles(files: Iterable<File>) {
     const added: QueuedFile[] = [];
@@ -36,6 +38,14 @@ export function Dropzone() {
     }
     setQueue((current) => [...current, ...added]);
     setTurnedAway(reasons);
+    setAddedCount(null);
+  }
+
+  function addToBatch() {
+    onAdd(queue.map(({ name, size }) => ({ name, size })));
+    setAddedCount(queue.length);
+    setQueue([]);
+    setTurnedAway([]);
   }
 
   function onPick(event: ChangeEvent<HTMLInputElement>) {
@@ -126,12 +136,22 @@ export function Dropzone() {
           ))}
         </ul>
       )}
+      {queue.length > 0 && (
+        <div className="-mt-1.5 flex w-full max-w-[520px] flex-wrap items-center justify-between gap-x-3 gap-y-2 text-left">
+          <p className="min-w-0 flex-1 basis-[240px] text-xs leading-[18px] text-muted">
+            These files stay on this device. In this demo the clean-up and the reading are simulated.
+          </p>
+          <Button icon={Plus} size="sm" onClick={addToBatch}>
+            Add to batch
+          </Button>
+        </div>
+      )}
 
       {/* Always rendered so screen readers hear what changes; empty, it cancels the gap above it. */}
       <div aria-live="polite" className="flex w-full max-w-[520px] flex-col gap-1 text-left empty:-mt-3.5">
-        {queue.length > 0 && (
-          <p className="text-xs leading-[18px] text-muted">
-            Queued on this device only. Upload starts in the full version: in this demo nothing is sent anywhere.
+        {addedCount !== null && (
+          <p className="text-xs leading-[18px] font-semibold text-ok-text">
+            Added {addedCount} {addedCount === 1 ? "file" : "files"} to this batch.
           </p>
         )}
         {turnedAway.map((reason) => (

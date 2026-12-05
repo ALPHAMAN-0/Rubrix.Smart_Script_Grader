@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import { Crop, Info, ScanText, Sun, TriangleAlert, ZoomIn, ZoomOut, type LucideIcon } from "lucide-react";
-import { ScriptSheet, SCRIPT_PAGE } from "@/components/script/ScriptSheet";
+import { Crop, ScanText, Sun, TriangleAlert, ZoomIn, ZoomOut, type LucideIcon } from "lucide-react";
+import { ScriptSheet, SCRIPT_PAGE, type PageNumber } from "@/components/script/ScriptSheet";
 import { Segmented } from "@/components/ui/Segmented";
-import { q3, type RubricPoint } from "@/data/demo";
-import { cleanupSteps, doubtfulWordBox, scriptPages, shownPage, zoomSteps, type CleanupIcon } from "@/data/review";
+import { examQuestion, type QuestionMarks } from "@/data/exam-content";
+import { cleanupStepsFor, scriptPages, zoomSteps, type CleanupIcon } from "@/data/review";
+import { doubtfulWordBox } from "@/data/script-pages";
 import { cn } from "@/lib/cn";
 
 type View = "scan" | "photo";
@@ -37,55 +38,70 @@ const toolButton =
   "grid size-7 shrink-0 place-items-center rounded-sm text-ink-2 transition-colors hover:bg-sunken hover:text-ink disabled:cursor-not-allowed disabled:text-line-strong disabled:hover:bg-transparent max-md:size-11";
 
 interface ScriptViewerProps {
-  /** Live rubric marks: the red margin total and point marks follow them. */
-  points: readonly RubricPoint[];
-  /** Ring the word Rubrix is unsure of. */
+  /** The open question: its answer is in focus whenever it is on the page shown. */
+  question: number;
+  /** The page on screen. */
+  page: PageNumber;
+  onPageChange: (page: PageNumber) => void;
+  /** Live marks by question: the red margin totals and point marks follow them. */
+  marks: Readonly<QuestionMarks>;
+  /** Ring the word Rubrix is unsure of, when it is on the page shown. */
   showDoubt: boolean;
   className?: string;
 }
 
-/** The scanned page with its toolbar: pages, scan or photo, red-pen layer and zoom. */
-export function ScriptViewer({ points, showDoubt, className }: ScriptViewerProps) {
+/** The scanned pages with their toolbar: pages, scan or photo, red-pen layer and zoom. */
+export function ScriptViewer({ question, page, onPageChange, marks, showDoubt, className }: ScriptViewerProps) {
   const headingId = useId();
-  const [pageNote, setPageNote] = useState<number | null>(null);
   const [view, setView] = useState<View>("scan");
   const [showMarks, setShowMarks] = useState(true);
   const [zoomIndex, setZoomIndex] = useState<number>(zoomSteps.indexOf(100));
   const ringRef = useRef<HTMLSpanElement>(null);
+  const pageAreaRef = useRef<HTMLDivElement>(null);
   const zoom = zoomSteps[zoomIndex];
   const photo = view === "photo";
+  const q = examQuestion(question);
+  // The open answer is in focus on its own pages; any other page shows every answer on it.
+  const focus = q.pages.includes(page) ? question : undefined;
+  const box = doubtfulWordBox(question);
+  const ring = showDoubt && box?.page === page ? box : null;
+
+  // A newly picked page starts at its top (the ring below may then scroll to its word).
+  useEffect(() => {
+    if (pageAreaRef.current) pageAreaRef.current.scrollTop = 0;
+  }, [page]);
 
   useEffect(() => {
-    if (!showDoubt) return;
+    if (!ring) return;
     const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     ringRef.current?.scrollIntoView?.({ block: "center", behavior: still ? "auto" : "smooth" });
-  }, [showDoubt]);
+  }, [ring]);
 
   return (
     <section aria-labelledby={headingId} className={cn("flex flex-col", className)}>
       <h2 id={headingId} className="sr-only">
-        Script, page {shownPage}
+        Script, page {page}
       </h2>
       <div className="flex min-h-[52px] shrink-0 flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-line px-4 py-2.5 md:px-5">
         <div role="group" aria-label="Script pages" className="flex items-center gap-1.5">
           <span aria-hidden="true" className="mr-0.5 text-xs text-muted">
             Page
           </span>
-          {scriptPages.map((page) => {
-            const current = page === shownPage;
+          {scriptPages.map((n) => {
+            const current = n === page;
             return (
               <button
-                key={page}
+                key={n}
                 type="button"
-                aria-label={`Page ${page}`}
+                aria-label={`Page ${n}`}
                 aria-current={current ? "page" : undefined}
-                onClick={() => setPageNote(current ? null : page)}
+                onClick={() => onPageChange(n as PageNumber)}
                 className={cn(
                   "grid size-7 place-items-center rounded-sm text-xs font-semibold transition-colors max-md:size-11",
                   current ? "bg-ink text-white" : "bg-surface text-ink-2 ring-1 ring-inset ring-line hover:text-ink hover:ring-line-strong",
                 )}
               >
-                {page}
+                {n}
               </button>
             );
           })}
@@ -134,17 +150,7 @@ export function ScriptViewer({ points, showDoubt, className }: ScriptViewerProps
         </div>
       </div>
 
-      <div className="flex flex-col gap-3.5 px-4 py-[22px] max-lg:overflow-x-auto md:px-6 lg:min-h-0 lg:flex-1 lg:overflow-auto">
-        {/* Always in the page so screen readers hear the note; takes no room while empty. */}
-        <div role="status" className="empty:-mb-3.5">
-          {pageNote !== null && (
-            <p className="mx-auto flex w-fit max-w-full items-center gap-2 rounded-md bg-surface px-3 py-2 text-xs leading-4 text-ink-2 ring-1 ring-line ring-inset">
-              <Info aria-hidden="true" size={14} className="shrink-0 text-muted" />
-              Page {pageNote} opens in the full version. This demo shows page {shownPage}, where question {q3.number} is answered.
-            </p>
-          )}
-        </div>
-
+      <div ref={pageAreaRef} className="flex flex-col gap-3.5 px-4 py-[22px] max-lg:overflow-x-auto md:px-6 lg:min-h-0 lg:flex-1 lg:overflow-auto">
         <div className="mx-auto shrink-0" style={{ width: `calc(min(${SCRIPT_PAGE.width}px, 100%) * ${zoom / 100})` }}>
           <div
             data-view={view}
@@ -152,19 +158,27 @@ export function ScriptViewer({ points, showDoubt, className }: ScriptViewerProps
             style={photo ? { background: PHOTO_DESK } : undefined}
           >
             <div className="relative @container transition-[transform,filter] duration-300" style={photo ? PHOTO_PAGE : undefined}>
-              <ScriptSheet showMarks={showMarks} points={points} animate />
-              {showDoubt && (
+              <ScriptSheet
+                key={page}
+                page={page}
+                focus={focus}
+                lines={focus === undefined ? undefined : "page"}
+                marks={marks}
+                showMarks={showMarks}
+                animate
+              />
+              {ring && (
                 <span
                   ref={ringRef}
                   role="img"
-                  aria-label={`Rubrix is unsure of this word: ${q3.doubtfulWord.word}`}
+                  aria-label={`Rubrix is unsure of this word: ${q.doubtfulWord?.word}`}
                   className="pointer-events-none absolute"
                   style={{
                     ...SHEET_UNITS,
-                    left: su(doubtfulWordBox.left),
-                    top: su(doubtfulWordBox.top),
-                    width: su(doubtfulWordBox.width),
-                    height: su(doubtfulWordBox.height),
+                    left: su(ring.left),
+                    top: su(ring.top),
+                    width: su(ring.width),
+                    height: su(ring.height),
                   }}
                 >
                   <span aria-hidden="true" className="absolute inset-0 rounded-[50%] border-2 border-warn motion-safe:animate-ping" />
@@ -180,7 +194,7 @@ export function ScriptViewer({ points, showDoubt, className }: ScriptViewerProps
           aria-label="Photo cleanup"
           className="mx-auto flex w-fit max-w-full shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-1.5 rounded-[8px] bg-surface px-3.5 py-2 ring-1 ring-line ring-inset"
         >
-          {cleanupSteps.map((step) => {
+          {cleanupStepsFor(question).map((step) => {
             const Icon = CLEANUP_ICONS[step.icon];
             const warn = step.icon === "warn";
             return (

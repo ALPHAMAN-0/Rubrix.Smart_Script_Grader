@@ -1,10 +1,7 @@
-"use client";
-
 import { ArrowDownRight, ArrowUpRight, FileText, ListChecks, Minus } from "lucide-react";
-import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { annualExam, supportStudents } from "@/data/demo";
-import { defaultCompare, practiceSetNote } from "@/data/analytics";
+import { PRACTICE_SETS_HREF, defaultCompare } from "@/data/analytics";
 import { cn } from "@/lib/cn";
 import { changeSince, rollLabel, type Direction } from "./format";
 
@@ -22,7 +19,6 @@ const LABELLED =
 
 /** The students who scored below half, with what they lost marks on. Anchor: #support. */
 export function SupportTable() {
-  const [noteOpen, setNoteOpen] = useState(false);
   const headingId = "support-title";
   const since = `Since ${defaultCompare}`;
 
@@ -42,18 +38,9 @@ export function SupportTable() {
             check it before it goes out.
           </p>
         </div>
-        <Button
-          variant="secondary"
-          icon={ListChecks}
-          aria-expanded={noteOpen}
-          aria-controls="practice-set-note"
-          onClick={() => setNoteOpen(!noteOpen)}
-        >
+        <Button variant="secondary" icon={ListChecks} href={PRACTICE_SETS_HREF}>
           Check {supportStudents.length} practice sets
         </Button>
-        <p id="practice-set-note" hidden={!noteOpen} className="w-full rounded-sm bg-canvas px-3 py-2 text-xs leading-4 text-ink-2">
-          {practiceSetNote}
-        </p>
       </div>
 
       <table role="table" aria-labelledby={headingId} className="w-full border-collapse text-left max-xl:block">
@@ -127,7 +114,7 @@ export function SupportTable() {
                 </td>
                 <td role="cell" className={cn(CELL, "pr-6 text-right max-xl:col-start-2 max-xl:row-start-1 max-xl:self-center")}>
                   <Button
-                    href="/teacher/review/"
+                    href={`/teacher/students/?roll=${student.roll}`}
                     variant="ghost"
                     icon={FileText}
                     aria-label={`Open script for ${student.name}`}

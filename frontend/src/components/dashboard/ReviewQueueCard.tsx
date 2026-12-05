@@ -1,11 +1,14 @@
+"use client";
+
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { ScriptSheet } from "@/components/script/ScriptSheet";
 import { annualExam, dashboardPipeline, nusrat } from "@/data/demo";
-import { examHeading, handwritingToCheck, nextUpWordsToCheck, readyForReview, stageCount } from "@/data/dashboard";
+import { examHeading, handwritingToCheck, nextUpWordsToCheck, pipelineWith, stageCount, type DashboardCounts } from "@/data/dashboard";
 import { percent } from "@/lib/marks";
 import { cn } from "@/lib/cn";
+import { useDashboardCounts } from "./useDashboard";
 
 type StageTone = (typeof dashboardPipeline)[number]["tone"];
 
@@ -34,14 +37,14 @@ function spellOut(n: number): string {
   return SMALL_NUMBERS[n] ?? String(n);
 }
 
-function Pipeline() {
+function Pipeline({ counts }: { counts: DashboardCounts }) {
   const total = annualExam.scripts;
   return (
     <ol
       aria-label={`Where the ${total} scripts are`}
       className="grid grid-cols-2 gap-x-2.5 gap-y-5 pt-1.5 pb-0.5 @xs:grid-cols-3 @2xl:grid-cols-6"
     >
-      {dashboardPipeline.map((stage) => (
+      {pipelineWith(counts).map((stage) => (
         <li key={stage.key} className="flex min-w-0 flex-col gap-2">
           <span aria-hidden="true" className={cn("block h-1 rounded-[2px]", TRACK[stage.tone])}>
             <span
@@ -94,6 +97,7 @@ function NextUp() {
 
 /** "Waiting for you": the review queue, the six-stage pipeline and the next script. */
 export function ReviewQueueCard() {
+  const counts = useDashboardCounts();
   return (
     <section
       aria-labelledby="queue-title"
@@ -106,14 +110,14 @@ export function ReviewQueueCard() {
         </div>
         <div className="flex flex-col gap-1.5">
           <h2 id="queue-title" className="font-display text-[24px] leading-[30px] text-ink md:text-[28px] md:leading-[35px]">
-            {readyForReview} scripts are ready for your review
+            {counts.readyForReview} scripts are ready for your review
           </h2>
           <p className="max-w-[560px] text-sm leading-[22px] text-ink-2">
             Rubrix has marked {stageCount("marked")} of {annualExam.scripts} scripts against your rubric.{" "}
             {spellOut(handwritingToCheck)} of them have handwriting it wants you to check first.
           </p>
         </div>
-        <Pipeline />
+        <Pipeline counts={counts} />
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2 pt-1">
           <Button icon={ArrowRight} href="/teacher/review/">
             Continue reviewing
